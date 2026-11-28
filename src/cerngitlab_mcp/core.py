@@ -39,6 +39,7 @@ from cerngitlab_mcp.tools import (
 from cerngitlab_mcp.config import Settings
 from cerngitlab_mcp.exceptions import CERNGitLabError
 from cerngitlab_mcp.gitlab_client import GitLabClient
+from cerngitlab_mcp.skills_extension import BundledSkills
 from cerngitlab_mcp import __version__
 
 
@@ -118,6 +119,7 @@ def build_mcp_server(settings: Settings, gitlab_client: GitLabClient) -> MCPServ
         website_url="https://github.com/MohamedElashri/cerngitlab-mcp",
         instructions=SERVER_INSTRUCTIONS,
         cache_hints={"tools/list": CacheHint(ttl_ms=300_000, scope="private")},
+        extensions=[BundledSkills(PROTOCOL_VERSION)],
     )
 
     @mcp.tool(
