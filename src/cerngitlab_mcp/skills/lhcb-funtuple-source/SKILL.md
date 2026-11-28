@@ -1,11 +1,12 @@
 ---
 name: lhcb-funtuple-source
-description: Trace a Run 3 FunTuple API, FunctorCollection, or ThOr functor to its definition and tested usage in a specific LHCb release.
+description: Diagnose missing, renamed, or conflicting FunTuple branches and trace ThOr functors and their input handles at the user's release.
 ---
 
-# Trace FunTuple and functor definitions
+# Trace FunTuple wiring and branch names
 
-1. In [lhcb/DaVinci](https://gitlab.cern.ch/lhcb/DaVinci), find the wrapper or collection under `Phys/FunTuple` at the user's release ref. Search for the exact name. When code search is unavailable, browse `Phys/FunTuple/python` and `Phys/FunTuple/tests` at the same ref.
-2. Find a corresponding use in DaVinci's tupling examples or tests. Check the wrapper type, candidate input, field binding, and whether the collection belongs under candidate variables or event variables.
-3. If the wrapper imports a functor from another project, follow the import and verify the dependency's own ref. Distinguish the Python factory signature from the underlying functor's accepted inputs and return type. Check relation tables, event-level data handles, or other required inputs when the definition depends on them.
-4. Cite the definition and same-release test or example. State the verified signature and any input requirements. Flag behaviour that could only be established by running an example.
+For a missing branch, start with `Phys/FunTuple/python/FunTuple/common_util.py` and `functions.py` in the user's DaVinci release. Check the wrapper type and the actual `fields`, `variables`, and `event_variables`. In `v68r2`, `conduct_checks_and_transform` drops a field that receives neither field-specific variables nor `ALL` variables. Field-specific names win on collisions with `ALL`, and array counters contributed by `ALL` gain a field prefix. Expected branch names and array counters should follow the transformation. Check the equivalent code if the release differs. [Field transformations](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/Phys/FunTuple/python/FunTuple/common_util.py#L192)
+
+For unexpected event columns or ODIN requirements, inspect the wrapper before looking at the user collection. In `v68r2`, `_FunTuple_Base` enables automatic `RUNNUMBER` and `EVENTNUMBER` by default through `get_odin()` and passes event functors to the backend as `void_thor_functors`. Verify the user's wrapper and `store_run_event_numbers` setting before attributing those branches to `EventInfo`. [Tuple wrapper](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/Phys/FunTuple/python/FunTuple/functions.py#L22)
+
+For a ThOr or relation error, trace the exported collection in `functorcollections.py` through its handles and helper functors. In the release's Rec dependency, look under `Phys/FunctorCore/python/Functors` for the Python API and `Phys/FunctorCore/include/Functors` for the C++ implementation. Check the argument type, relation producer, and missing-value or optional handling where the chain uses them. Cite the release-specific definition and the matching test or example. Mark output inferred from source separately from output inspected after execution.

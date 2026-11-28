@@ -1,11 +1,12 @@
 ---
 name: lhcb-davinci-examples
-description: Find and compare Run 3 DaVinci options and tests in the user's release. Use for source-backed examples of lbexec, PyConf, DaVinci options, and input configuration.
+description: Match a Run 3 DaVinci example to an input sample by checking the release's QMTest invocation, YAML, and input reader together.
 ---
 
-# Find a matching DaVinci example
+# Match DaVinci options to an input sample
 
-- Start in [lhcb/DaVinci](https://gitlab.cern.ch/lhcb/DaVinci) at the target tag or commit. Use `list_project_files` to find `DaVinciExamples`, `DaVinciTutorials`, and tests in that checkout. For a known API, use `search_code` with its exact symbol, for example `make_config` or `get_particles`, then inspect the source.
-- Check the entry function and the accompanying YAML or test invocation together. Match the input process, data tier, simulation flag, input provenance, and conditions to the user's sample. A shipped example's test files and tags describe that example's sample.
-- Trace the line or TES location from the configured input and compare the algorithms assembled by the options function. If examples use different input formats or releases, identify the difference before borrowing code.
-- Return a permalink to the closest options module and its data options or test, the relevant lines, and which fields depend on the user's sample. For legacy data, route to the corresponding release documentation.
+- Start with the sample's input process, stream, simulation status, and release. In `lhcb/DaVinci`, check `DaVinciExamples/tests/qmtest/tupling.qms` for the relevant `.qmt` at that ref. The `args` and `options_yaml_fn` identify the entry function and companion YAML. `extra_options_yaml` and the validator establish which overrides and outputs the test actually checks. A docstring's `lbexec` command can omit test-only setup.
+- Distinguish the example's TestFileDB key and options class from the user's input. Check whether the `.qmt` passes `--override-option-class=DaVinci.LbExec:TestOptions` before reusing a command with `testfiledb_key`. Use sample metadata to decide input files, raw format, process, stream, and conditions for the user's job. A line prefix alone leaves the process ambiguous, especially when an HLT2 line was written through TurboSpruce.
+- Reconcile the YAML with the value passed to `PyConf.reading.get_particles`. When a TES location is disputed, use the release notes to resolve the LHCb dependency and check `PyConf/python/PyConf/reading.py` and `InputProcessTypes` there. Label the assumed input and give the expected ROOT tree when the validator checks one.
+
+At `v68r2` the Spruce-data `.qmt` pairs the options function with `test_spruced_data.yaml`, uses `TestOptions`, and checks `B0Dspi_Tuple/DecayTree`. The YAML describes a `Spruce`/`b2oc` commissioning sample. Use this pair when inspecting that example, then map the assumptions to the user's dataset. [QMTest](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/DaVinciExamples/tests/qmtest/tupling.qms/test_davinci_tupling_from_spruce_data.qmt) · [Data options](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/DaVinciExamples/example_data/test_spruced_data.yaml)

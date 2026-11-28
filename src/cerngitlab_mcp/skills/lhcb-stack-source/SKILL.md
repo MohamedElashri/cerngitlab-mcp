@@ -1,13 +1,14 @@
 ---
 name: lhcb-stack-source
-description: Find LHCb source that matches a released application or named nightly stack. Use when a release, slot, branch, or dependency version changes which code the user needs.
+description: Resolve the exact LHCb Git tree for a numbered nightly, nightly merge-request build, or released dependency before comparing source.
 ---
 
-# Resolve the LHCb source version
+# Resolve an LHCb build to its source
 
-1. Identify the application, the target release or nightly slot and build, and the component being investigated. If the request mentions several releases, preserve each as a separate source context.
-2. Use `list_tags` and `get_release` on the application project for a release. Inspect its build configuration or release metadata for the dependent project version. Application tags are project-specific. A stack can contain different refs for different repositories.
-3. For a named nightly slot, use `search_lhcb_stack` with an explicit project. Its resolver suggests a branch based on the slot name and can fall back to the project default. Treat results as leads. Verify the project ref or commit against the relevant nightly report or user checkout before calling it an exact match.
-4. Pass the verified ref to `list_project_files` and `get_file_content`. Prefer commit SHAs when citing reproducible results. If only a default-branch example is available, label its provenance and identify the release-specific question that remains open.
+For a named slot, read [the nightly and release provenance guide](references/projects.md). Use the numbered Nightlies API record to obtain `config.projects[]` and `checkout.projects`. Match the project's repository URL, pinned base commit, ordered merge requests, and overrides before reading code. A build can succeed with additional merge-request changes that the base GitLab commit cannot show.
 
-Read [the project and ref guide](references/projects.md) when deciding which repository owns the code or which evidence can establish a dependency ref.
+`search_lhcb_stack` only uses the latest record to discover project names on one platform and can substitute the slot-derived branch or a default ref. Use it for leads when exact provenance is unnecessary. For exact reads, pass the verified SHA directly to the GitLab calls.
+
+For a released application, read `ReleaseNotes/<tag>.md` or the release manifest and confirm each dependency's own tag. For example, DaVinci `v68r2` declares `Moore/v60r3` and `Rec/v41r3` in its release notes. Its `lhcbproject.yml` gives dependency names. When only a dependency name is available, leave the version unresolved until the release metadata or checkout identifies it. [DaVinci v68r2 release notes](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/ReleaseNotes/v68r2.md)
+
+Record project, build or release, source pin, and any remaining checkout uncertainty. Keep platform-specific build and test success separate from shared source provenance.

@@ -1,11 +1,12 @@
 ---
 name: lhcb-component-source
-description: Find the owning LHCb or Gaudi project and trace a PyConf wrapper, Gaudi component, or ThOr implementation across versioned source repositories.
+description: Resolve a generated PyConf or Gaudi configurable to its registered C++ component and trace the effective property across release dependencies.
 ---
 
-# Trace an LHCb software component
+# Resolve generated configurables and properties
 
-- Start with the exact import, generated configurable name, C++ type, or property name. Search in the application where it is used and then the likely owning package. [lhcb/LHCb](https://gitlab.cern.ch/lhcb/LHCb) contains common framework and event-data components. [lhcb/Rec](https://gitlab.cern.ch/lhcb/Rec) contains reconstruction components, and [lhcb/Lbcom](https://gitlab.cern.ch/lhcb/Lbcom) contains application-shared components. Check the repository and package at the target ref before assigning ownership.
-- Follow imports, package dependencies, and C++ component registration back to the implementation. A configured Python property can come from generated bindings. For a property question, inspect its implementation default and the application's override.
-- Resolve each dependency's ref from the target release or checkout. Compare a same-release caller or test with the definition to establish input/output types and data dependencies.
-- Return a short chain of project, ref, path, and symbol from usage to implementation. Distinguish examples on a development branch from evidence for the target release.
+When a symbol is imported from `PyConf.Algorithms` or `PyConf.Tools`, check `PyConf/python/PyConf/Algorithms.py` and `importers.py` in the pinned LHCb dependency. These modules provide generated Gaudi configurables through an importer. For the implementation, search the component ID for `DECLARE_COMPONENT_WITH_ID` and check `DECLARE_COMPONENT` when the name matches the C++ type. In namespaces and template specializations, the registration string can be the only literal match. [PyConf importer](https://gitlab.cern.ch/lhcb/LHCb/-/blob/0f059b47d9632ed8b3013f9edae5861eb1b00946/PyConf/python/PyConf/importers.py#L45)
+
+When tracing a property, follow the user or application wrapper's named arguments and `.bind(...)` calls into the registered algorithm or tool. Check the property initializer and any later override on that data path. Trace a ThOr grammar symbol through the release's Rec/FunctorCore dependency where appropriate. A local symbol match without the application and dependency refs leaves version-specific behaviour unresolved.
+
+In `DaVinci/v68r2`, `FunTuple.functions` imports `FunTupleBase_Particles` from the generated PyConf namespace. The registration, in DaVinci's own `Phys/FunTuple/src/FunTuple.cpp`, identifies `FunTupleBase<LHCb::Particle::Range>` under that ID. Looking only for a hand-written class named `FunTupleBase_Particles` misses the definition. [Python wrapper](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/Phys/FunTuple/python/FunTuple/functions.py#L12) · [C++ registration](https://gitlab.cern.ch/lhcb/DaVinci/-/blob/v68r2/Phys/FunTuple/src/FunTuple.cpp#L873)

@@ -323,13 +323,13 @@ Calls made by a skill use the existing GitLab credentials.
 
 | Skill | When to use it |
 | --- | --- |
-| `cerngitlab` | Find and cite CERN GitLab source, releases, and issues |
+| `cerngitlab` | Diagnose incomplete code searches and ambiguous source refs |
 | `cerngitlab-cli` | Set up or use the standalone CERN GitLab CLI |
 | `lhcb-stack-source` | Resolve the right project refs for an application release or nightly |
 | `lhcb-davinci-examples` | Find a matching Run 3 options file and its data configuration |
 | `lhcb-funtuple-source` | Trace a FunTuple API, collection, or ThOr functor |
 | `lhcb-moore-hlt2` | Follow an HLT2 line from its builder to the menu |
-| `lhcb-moore-sprucing` | Verify a Sprucing line, stream, and persisted selection |
+| `lhcb-moore-sprucing` | Resolve a Sprucing bookkeeping path to a production stream and input process |
 | `lhcb-allen-hlt1` | Trace an Allen sequence, line, and configured threshold |
 | `lhcb-decfiles-event-types` | Verify an event type against a versioned DecFiles entry |
 | `lhcb-component-source` | Follow a configurable or component into its owning source package |

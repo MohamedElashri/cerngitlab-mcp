@@ -1,11 +1,12 @@
 ---
 name: lhcb-allen-hlt1
-description: Trace Run 3 Allen HLT1 sequences, trigger lines, and configured thresholds in a specific LHCb release.
+description: Trace the effective value of an Allen HLT1 cut through a selected sequence, threshold module, bindings, and, when available, a deployed TCK.
 ---
 
-# Trace an Allen HLT1 selection
+# Trace the effective Allen configuration
 
-1. Start in [lhcb/Allen](https://gitlab.cern.ch/lhcb/Allen) at the target ref. Browse `configuration/python/AllenSequences` to identify the sequence and search for the line name or algorithm name under `configuration/python`. Follow the configuration's imports and bindings.
-2. Compare the algorithm's default properties with settings passed by the selected sequence or thresholds configuration. Verify units at the point of use. If the answer depends on the filter implementation, search the matching name in the device source and cite the predicate.
-3. If a Moore or production configuration supplies the Allen sequence, inspect that configuration with its own verified ref. Establish that the sequence includes the line before making any production claim.
-4. Cite the sequence, threshold assignment, and source predicate when relevant. Identify any choice that depends on the production configuration.
+- Find the requested sequence in the invocation. `Moore.production:hlt1` passes `--sequence` to Allen in releases with that entry point. Read `configuration/python/AllenSequences/<sequence>.py` at the Allen ref, then check `setup_hlt1_node` and the line maker. A switch such as `enableDownstream` or the tracking mode can change which algorithms the sequence builds.
+- Follow `get_thresholds("<name>")` to `configuration/python/AllenConf/thresholds/<name>.py`. Then check how `AllenConf/HLT1.py` passes that field to the line maker and which property the actual predicate uses. A threshold name, a separate `.bind(...)`, and a C++ default can describe different layers. Verify the units and comparison where the property is applied.
+- For a deployed configuration, use the supplied Allen TCK and the matching repository or configuration dump. `Rec/Allen/python/Allen/tck.py` provides `sequence_from_git` and the scheduler-to-sequence conversion. Check the selected algorithm and its configured properties. Without the matching TCK artifacts, report what the checked source sequence configures and leave deployment attribution open.
+
+For `Allen/v9r3`, `hlt1_pp_default` selects `forward_then_matching_and_downstream_with_parkf_tuned_mu5p3_1200kHz`, enables downstream reconstruction, and binds the matching ghost killer separately. The threshold module sets `TrackMVA_maxGhostProb` to `0.8`. Follow its hand-off to the TrackMVA line before discussing the cut. [Sequence](https://gitlab.cern.ch/lhcb/Allen/-/blob/v9r3/configuration/python/AllenSequences/hlt1_pp_default.py) · [Threshold module](https://gitlab.cern.ch/lhcb/Allen/-/blob/v9r3/configuration/python/AllenConf/thresholds/forward_then_matching_and_downstream_with_parkf_tuned_mu5p3_1200kHz.py) · [TCK reader](https://gitlab.cern.ch/lhcb/Allen/-/blob/v9r3/Rec/Allen/python/Allen/tck.py#L316)
