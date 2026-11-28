@@ -313,15 +313,44 @@ cerngitlab-cli inspect-project --project lhcb/allen
 
 All commands output JSON to stdout for easy piping and composition. See `cerngitlab-cli --help` for the full list of commands.
 
-## Skill File
+## Skills over MCP pilot
 
-A detailed skill file ([`SKILL.md`](SKILL.md)) is available with:
-- Complete documentation of all 15 tools
-- Input/output specifications
-- Usage examples
-- Authentication requirements
+The server advertises the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview)
+on protocol `2026-07-28`. Claude Code and VS Code Copilot can discover and load
+the bundled skills from the same connection as the GitLab tools. The skills
+are shipped with the package and do not require a GitLab request to load.
+Calls made by a skill use the existing GitLab credentials.
 
-This can be used by LLMs or agents to understand the available tools and how to use them.
+| Skill | When to use it |
+| --- | --- |
+| `cerngitlab` | Find and cite CERN GitLab source, releases, and issues |
+| `cerngitlab-cli` | Set up or use the standalone CERN GitLab CLI |
+| `lhcb-stack-source` | Resolve the right project refs for an application release or nightly |
+| `lhcb-davinci-examples` | Find a matching Run 3 options file and its data configuration |
+| `lhcb-funtuple-source` | Trace a FunTuple API, collection, or ThOr functor |
+| `lhcb-moore-hlt2` | Follow an HLT2 line from its builder to the menu |
+| `lhcb-moore-sprucing` | Verify a Sprucing line, stream, and persisted selection |
+| `lhcb-allen-hlt1` | Trace an Allen sequence, line, and configured threshold |
+| `lhcb-decfiles-event-types` | Verify an event type against a versioned DecFiles entry |
+| `lhcb-component-source` | Follow a configurable or component into its owning source package |
+
+To pilot a source checkout in Claude Code 2.1.331 or newer, run:
+
+```bash
+claude mcp add --scope local --transport stdio cerngitlab-pilot -- \
+  uv run --project /absolute/path/to/cerngitlab-mcp cerngitlab-mcp-stdio
+```
+
+Start a new interactive session in the same project, run `/skills`, then try
+`/cerngitlab-pilot:lhcb-davinci-examples` with a DaVinci release and a question
+about an options file. In VS Code 1.147 or newer, use the same `uv` command
+and arguments for a stdio server in `.vscode/mcp.json`. Open the **Skills**
+tab in **Agent Customizations** and approve skills from this server when
+prompted. The extension is also served by the authenticated HTTP endpoint.
+
+Clients that use legacy MCP can continue calling the GitLab tools. The
+[standalone CLI skill](src/cerngitlab_mcp/skills/cerngitlab-cli/SKILL.md)
+is also available as a file.
 
 ## License
 

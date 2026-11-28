@@ -7,13 +7,18 @@ and the Streamable HTTP endpoint exposed by the HTTP transport.
 
 import asyncio
 import sys
+from hashlib import sha256
 from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+import yaml
 
 from mcp import Client, StdioServerParameters
-from mcp.types import ToolAnnotations
+from mcp.client.extension import advertise
+from mcp.shared.exceptions import MCPError
+from mcp.types import Request, ToolAnnotations
+from pydantic import TypeAdapter
 
 from cerngitlab_mcp import __version__
 from cerngitlab_mcp.core import PROTOCOL_VERSION, SERVER_INSTRUCTIONS, build_mcp_server
@@ -276,6 +281,49 @@ class TestMcpHttpEndpoint:
                     if protocol == PROTOCOL_VERSION
                     else {}
                 )
+                if protocol == PROTOCOL_VERSION:
+                    headers["Mcp-Method"] = "server/discover"
+                    discovery = await ac.post(
+                        "/mcp",
+                        headers=headers,
+                        json={
+                            "jsonrpc": "2.0",
+                            "id": 10,
+                            "method": "server/discover",
+                            "params": params,
+                        },
+                    )
+                    assert discovery.status_code == 200, discovery.text
+                    caps = discovery.json()["result"]["capabilities"]
+                    assert "resources" in caps
+                    assert caps["extensions"]["io.modelcontextprotocol/skills"] == {}
+
+                    headers["Mcp-Method"] = "skills/get"
+                    skill_response = await ac.post(
+                        "/mcp",
+                        headers=headers,
+                        json={
+                            "jsonrpc": "2.0",
+                            "id": 11,
+                            "method": "skills/get",
+                            "params": {
+                                "_meta": {
+                                    **params["_meta"],
+                                    "io.modelcontextprotocol/clientCapabilities": {
+                                        "extensions": {
+                                            "io.modelcontextprotocol/skills": {}
+                                        }
+                                    },
+                                },
+                                "uri": "skill://lhcb-stack-source/SKILL.md",
+                            },
+                        },
+                    )
+                    assert skill_response.status_code == 200, skill_response.text
+                    skill = skill_response.json()["result"]["skill"]
+                    assert skill["frontmatter"]["name"] == "lhcb-stack-source"
+
+                headers["Mcp-Method"] = "tools/list"
                 for request_id in (1, 2):
                     response = await ac.post(
                         "/mcp",
@@ -347,5 +395,76 @@ async def test_stdio_subprocess_discovery_without_network(mode):
         async with Client(parameters, mode=mode) as session:
             assert session.server_info.version == __version__
             assert len((await session.list_tools()).tools) == 15
+            if mode == "auto":
+                assert (
+                    session.server_capabilities.extensions[
+                        "io.modelcontextprotocol/skills"
+                    ]
+                    == {}
+                )
 
     await asyncio.wait_for(discover(), timeout=15)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+async def test_bundled_skills_catalog(mcp_server, mode):
+    identifier = "io.modelcontextprotocol/skills"
+    stack_uri = "skill://lhcb-stack-source/SKILL.md"
+    result_type = TypeAdapter(dict)
+    async with Client(
+        mcp_server, mode=mode, extensions=[advertise(identifier)], cache=None
+    ) as session:
+
+        async def request(method, **params):
+            return await session.session.send_request(
+                Request[dict, str](method=method, params=params), result_type
+            )
+
+        if mode == "legacy":
+            with pytest.raises(MCPError) as unavailable:
+                await request("skills/list")
+            assert unavailable.value.code == -32601
+            assert len((await session.list_tools()).tools) == 15
+            return
+
+        assert session.protocol_version == PROTOCOL_VERSION
+        capabilities = session.server_capabilities
+        assert capabilities.resources is not None
+        assert capabilities.extensions[identifier] == {}
+
+        direct = await request("skills/get", uri=stack_uri)
+        listing = await request("skills/list")
+        for result in (direct, listing):
+            assert result["resultType"] == "complete"
+            assert result["cacheScope"] == "private"
+            assert result["ttlMs"] > 0
+
+        catalog = {skill["uri"]: skill for skill in listing["skills"]}
+        assert len(catalog) == len(listing["skills"]) == 10
+        assert "skill://cerngitlab-cli/SKILL.md" in catalog
+        assert "skill://cerngitlab/SKILL.md" in catalog
+        assert catalog[stack_uri] == direct["skill"]
+        assert len(direct["skill"]["resources"]) == 2
+        for uri, skill in catalog.items():
+            name = skill["frontmatter"]["name"]
+            assert uri == f"skill://{name}/SKILL.md"
+            assert uri in {entry["uri"] for entry in skill["resources"]}
+            for entry in skill["resources"]:
+                resource = await session.read_resource(entry["uri"])
+                (content,) = resource.contents
+                data = content.text.encode("utf-8")
+                assert entry["size"] == len(data)
+                assert entry["digest"] == f"sha256:{sha256(data).hexdigest()}"
+                if entry["uri"] == uri:
+                    assert skill["frontmatter"] == yaml.safe_load(
+                        content.text.split("---", 2)[1]
+                    )
+
+        unknown = "skill://lhcb-stack-source/../../.env"
+        with pytest.raises(MCPError) as unknown_skill:
+            await request("skills/get", uri=unknown)
+        assert unknown_skill.value.code == -32602
+        with pytest.raises(MCPError) as unknown_resource:
+            await session.read_resource(unknown)
+        assert unknown_resource.value.code == -32602
