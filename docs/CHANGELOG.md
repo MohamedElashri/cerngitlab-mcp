@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - Unreleased
+
+### Added
+
+- Pilot the MCP Skills extension on protocol `2026-07-28` over stdio and
+  authenticated HTTP. Compatible clients can discover skills and read their
+  instructions and supporting files using SHA-256 manifests.
+- Bundle ten skills with the Python package. The two CERN GitLab skills cover
+  the connected MCP tools and the CLI. The eight LHCb skills cover versioned
+  source lookup, DaVinci, FunTuple, Moore HLT2 and Sprucing, Allen HLT1,
+  DecFiles, and component tracing.
+- Document pilot setup for Claude Code and VS Code Copilot. Legacy MCP
+  clients continue to use all 15 GitLab tools.
+
+### Changed
+
+- Update the locked Pydantic and Ruff versions to 2.14.4 and 0.17.6,
+  respectively, and pin the setup-uv action to 10.4.0.
+
+### Tests
+
+- Cover skill discovery, direct lookup, resource integrity, unknown URIs,
+  and modern and legacy protocol compatibility.
+
 ## [0.4.1] - 2026-11-14
 
 ### Changed
