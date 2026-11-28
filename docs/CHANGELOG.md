@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-11-28
 
 ### Added
 
@@ -13,6 +13,15 @@ All notable changes to this project will be documented in this file.
   the connected MCP tools and the CLI. The eight LHCb skills cover versioned
   source lookup, DaVinci, FunTuple, Moore HLT2 and Sprucing, Allen HLT1,
   DecFiles, and component tracing.
+- Resolve LHCb nightly source from numbered build records and distinguish
+  the pinned base commit from merge requests and checkout overrides.
+- Trace Moore and Allen trigger settings, and use the Sprucing production
+  stream map to resolve the input process and stream for a bookkeeping path.
+- Check DaVinci QMTest invocations and FunTuple branch transformations, and
+  trace generated configurables and simulation event types to versioned
+  source. The updated skills include worked cases backed by CERN sources.
+- Diagnose bounded GitLab searches and ref ambiguity. Load the CLI command
+  reference on demand.
 - Document pilot setup for Claude Code and VS Code Copilot. Legacy MCP
   clients continue to use all 15 GitLab tools.
 
